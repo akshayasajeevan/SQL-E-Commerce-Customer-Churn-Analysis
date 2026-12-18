@@ -1,3 +1,4 @@
+
 # E-Commerce Customer Churn Analysis
 
 ### SQL Data Cleaning, Transformation & Business Analysis
@@ -24,10 +25,9 @@ The analysis investigates:
 
 - Churned and active customers
 - Customer tenure and cashback
-- Customer complaints
+- Customer complaints and satisfaction
 - Payment preferences
 - Preferred order categories
-- Customer satisfaction
 - Coupon usage
 - Purchasing behavior
 - Warehouse-to-home distance
@@ -91,7 +91,7 @@ Mean imputation was applied to:
 - `OrderAmountHikeFromlastYear`
 - `DaySinceLastOrder`
 
-Mode imputation was applied to:
+Missing values were replaced with selected values for:
 
 - `Tenure`
 - `CouponUsed`
@@ -101,9 +101,69 @@ Mode imputation was applied to:
 
 Records where:
 
-```text
+```sql
 WarehouseToHome > 100
 ```
+
+were removed from the dataset.
+
+---
+
+## 🔄 Data Standardization & Transformation
+
+- Standardized inconsistent values in login devices, order categories, and payment methods.
+- Renamed columns for better readability.
+- Created `ComplaintReceived` to represent complaint status as Yes or No.
+- Created `ChurnStatus` to represent customers as Churned or Active.
+- Removed the original binary columns after creating descriptive status columns.
+
+---
+
+## 📈 SQL Analysis
+
+The project includes the following analysis areas:
+
+1. Customer Churn Analysis
+2. Complaint Analysis
+3. Customer Behaviour Analysis
+4. Product and Payment Analysis
+5. JOIN Analysis
+6. Subquery Analysis
+
+### SQL Concepts Demonstrated
+
+- SELECT, WHERE and ORDER BY
+- Aggregate Functions: COUNT, SUM, AVG, MAX
+- GROUP BY and HAVING
+- CASE WHEN statements
+- UPDATE and DELETE
+- ALTER TABLE
+- JOIN operations
+- Subqueries
+- Data cleaning and transformation
+
+---
+
+## 💡 Key Findings
+
+- Out of 5,628 customers after data cleaning, 948 customers were churned and 4,680 remained active.
+- Churned customers had an average tenure of approximately 3.18 months.
+- Approximately 53.59% of churned customers had raised complaints.
+- Customers who raised complaints had a higher churn rate (31.67%) than customers who did not (10.93%).
+- City Tier 1 had the highest customer count, with 3,666 customers.
+- Debit Card was the most preferred payment mode among active customers, with 1,956 customers.
+
+---
+
+## 🔗 JOIN Analysis
+
+A separate `customer_returns` table was created with eight sample return records to demonstrate JOIN operations.
+
+The JOIN analysis identifies matching customers who had product returns, raised complaints, and churned.
+
+**Note:** The return records were created for SQL demonstration purposes and are not original records from the provided dataset.
+
+---
 
 ## 👩‍💻 Author
 
@@ -112,4 +172,7 @@ WarehouseToHome > 100
 B.Sc. Computer Science Graduate  
 Entry-Level Data Analyst
 
+---
+
 Thank you for visiting this project!
+
