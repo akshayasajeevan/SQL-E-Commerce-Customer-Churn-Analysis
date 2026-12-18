@@ -1,6 +1,11 @@
 DROP DATABASE IF EXISTS ecomm;
+
+# 1. DATABASE CREATION
+
 CREATE DATABASE ecomm;
 USE ecomm;
+
+# 2. TABLE CREATION
 
 CREATE TABLE customer_churn(
     CustomerID                  INT  PRIMARY KEY,
@@ -24,6 +29,8 @@ CREATE TABLE customer_churn(
     DaySinceLastOrder           INT,
     CashbackAmount              INT
     );
+
+# 3. DATA INSERTION
 
 INSERT INTO customer_churn(CustomerID,Churn,Tenure,PreferredLoginDevice,CityTier,WarehouseToHome,PreferredPaymentMode,Gender,HourSpendOnApp,NumberOfDeviceRegistered,PreferedOrderCat,SatisfactionScore,MaritalStatus,NumberOfAddress,Complain,OrderAmountHikeFromlastYear,CouponUsed,OrderCount,DaySinceLastOrder,CashbackAmount) 
 VALUES(50001,1,4,'Mobile Phone',3,6,'Debit Card','Female',3,3,'Laptop & Accessory',2,'Single',9,1,11,1,1,5,160),
@@ -5657,6 +5664,9 @@ VALUES(50001,1,4,'Mobile Phone',3,6,'Debit Card','Female',3,3,'Laptop & Accessor
     (55629,0,23,'Computer',3,9,'Credit Card','Male',4,5,'Laptop & Accessory',4,'Married',4,0,15,2,2,9,179),
     (55630,0,8,'Mobile Phone',1,15,'Credit Card','Male',3,2,'Laptop & Accessory',3,'Married',4,0,13,2,2,3,169);
     
+    
+# 4. DATA EXPLORATION
+
 SELECT * FROM customer_churn;
 
 SELECT COUNT(*) AS TotalCustomers
@@ -5664,6 +5674,10 @@ FROM customer_churn;
 -- This query identifies the total number of customers in the dataset.
 -- The dataset contains 5,628 customers.
 
+DESCRIBE customer_churn;
+
+
+# 5. DATA CLEANING
 
 SELECT
     ROUND(AVG(WarehouseToHome)) AS WarehouseToHome_Mean,
@@ -5671,8 +5685,8 @@ SELECT
     ROUND(AVG(OrderAmountHikeFromlastYear)) AS OrderAmountHike_Mean,
     ROUND(AVG(DaySinceLastOrder)) AS DaySinceLastOrder_Mean
 FROM customer_churn;
--- The average warehouse-to-home distance is 16, app usage is 3 hours, order amount increase is 16%, and days since the last order is 5.
-
+-- The average warehouse-to-home distance is 16, average time spent on the app is 3 hours, 
+-- average order amount increase from last year is 16%, and average days since the last order is 5 days.
 
 UPDATE customer_churn
 SET WarehouseToHome = 16
@@ -5738,6 +5752,7 @@ WHERE WarehouseToHome > 100
 AND CustomerID >= 0;
 --  Customer records with a warehouse-to-home distance greater than 100 were removed.
 
+# 6. DATA STANDARDIZATION
 
 UPDATE customer_churn
 SET PreferredLoginDevice = 'Mobile Phone'
@@ -5776,6 +5791,8 @@ ALTER TABLE customer_churn
 RENAME COLUMN HourSpendOnApp TO HoursSpentOnApp;
 -- The column HourSpendOnApp was renamed to HoursSpentOnApp.
 
+
+# 7. DATA TRANSFORMATION
 
 ALTER TABLE customer_churn
 ADD ComplaintReceived VARCHAR(3);
@@ -5818,6 +5835,7 @@ DROP COLUMN Complain;
 -- The original Churn and Complain columns were removed 
 -- after creating the descriptive ChurnStatus and ComplaintReceived columns.
 
+# 8. CUSTOMER CHURN ANALYSIS
 
 SELECT ChurnStatus, COUNT(*) AS CustomerCount
 FROM customer_churn
@@ -5854,23 +5872,40 @@ LIMIT 1;
 -- City Tier 3 had the highest number of churned customers (150) in the Laptop & Accessory category.
 
 
-SELECT PreferredPaymentMode,
-    COUNT(*) AS CustomerCount
+# 9. COMPLAINT ANALYSIS
+
+SELECT AVG(SatisfactionScore) AS AverageSatisfactionScore
 FROM customer_churn
-WHERE ChurnStatus = 'Active'
-GROUP BY PreferredPaymentMode
-ORDER BY CustomerCount DESC
-LIMIT 1;
--- Debit Card was the most preferred payment mode among active customers, with 1,956 customers.
+WHERE ComplaintReceived = 'Yes';
+-- Customers who raised complaints had an average satisfaction score of 3.00.
 
 
-SELECT
-    SUM(OrderAmountHikeFromlastYear) AS TotalOrderAmountHike
+SELECT ComplaintReceived, ChurnStatus,
+    COUNT(*) AS TotalCustomers
 FROM customer_churn
-WHERE MaritalStatus = 'Single'
-AND PreferredOrderCat = 'Mobile Phone';
--- The total order amount hike was 12,177 among single customers in the Mobile Phone category.
+GROUP BY ComplaintReceived, ChurnStatus
+ORDER BY ComplaintReceived, ChurnStatus;
+-- Customers who raised complaints had a higher churn rate (508 out of 1,604)
+-- compared to those who did not complain (440 out of 4,024).
+-- This shows that complaints are associated with a higher likelihood of customer churn.
 
+
+SELECT ComplaintReceived, COUNT(*) AS TotalCustomers,
+    SUM(CASE
+        WHEN ChurnStatus = 'Churned' THEN 1
+        ELSE 0
+    END) AS ChurnedCustomers,
+    ROUND(SUM(CASE
+        WHEN ChurnStatus = 'Churned' THEN 1
+        ELSE 0
+    END) * 100.0 / COUNT(*), 2) AS ChurnRate
+FROM customer_churn
+GROUP BY ComplaintReceived;
+-- Customers who raised complaints had a higher churn rate (31.67%) than those who did not (10.93%),
+-- showing that complaints are strongly associated with customer churn.
+
+
+# 10. CUSTOMER BEHAVIOUR ANALYSIS
 
 SELECT AVG(NumberOfDeviceRegistered) AS AverageDevicesRegistered
 FROM customer_churn
@@ -5893,7 +5928,7 @@ FROM customer_churn
 GROUP BY Gender
 ORDER BY TotalCouponsUsed DESC
 LIMIT 1;
---  Male customers had the highest total coupon usage, with 5,629 coupons.
+-- Male customers had the highest total coupon usage, with 5,629 coupons.
 
 
 SELECT PreferredOrderCat,
@@ -5901,23 +5936,43 @@ SELECT PreferredOrderCat,
     MAX(HoursSpentOnApp) AS MaximumHoursSpent
 FROM customer_churn
 GROUP BY PreferredOrderCat;
--- Mobile Phone had the highest number of customers (2,078), 
+-- Mobile Phone had the highest number of customers (2,078),
 -- while Laptop & Accessory had the same maximum app usage of 5 hours.
 
 
 SELECT
-    SUM(OrderCount) AS TotalOrderCount
+    CASE
+        WHEN WarehouseToHome <= 5 THEN 'Very Close Distance'
+        WHEN WarehouseToHome <= 10 THEN 'Close Distance'
+        WHEN WarehouseToHome <= 15 THEN 'Moderate Distance'
+        ELSE 'Far Distance'
+    END AS DistanceCategory,
+    ChurnStatus,
+    COUNT(*) AS CustomerCount
 FROM customer_churn
-WHERE PreferredPaymentMode = 'Credit Card'
-AND SatisfactionScore = (SELECT MAX(SatisfactionScore)
-FROM customer_churn);
--- The total order count was 1,122 among Credit Card users with the highest satisfaction score.
+GROUP BY DistanceCategory, ChurnStatus;
+-- Far Distance customers had the highest number of churned customers (498),
+-- followed by Close Distance (265) and Moderate Distance (184).
 
 
-SELECT AVG(SatisfactionScore) AS AverageSatisfactionScore
+# 11. PRODUCT AND PAYMENT ANALYSIS
+
+SELECT PreferredPaymentMode,
+    COUNT(*) AS CustomerCount
 FROM customer_churn
-WHERE ComplaintReceived = 'Yes';
--- Customers who raised complaints had an average satisfaction score of 3.00.
+WHERE ChurnStatus = 'Active'
+GROUP BY PreferredPaymentMode
+ORDER BY CustomerCount DESC
+LIMIT 1;
+-- Debit Card was the most preferred payment mode among active customers, with 1,956 customers.
+
+
+SELECT
+    SUM(OrderAmountHikeFromlastYear) AS TotalOrderAmountHike
+FROM customer_churn
+WHERE MaritalStatus = 'Single'
+AND PreferredOrderCat = 'Mobile Phone';
+-- The total order amount hike was 12,177 among single customers in the Mobile Phone category.
 
 
 SELECT DISTINCT PreferredOrderCat
@@ -5927,7 +5982,7 @@ WHERE CouponUsed > 5;
 
 
 SELECT PreferredOrderCat,
-AVG(CashbackAmount) AS AverageCashback
+    AVG(CashbackAmount) AS AverageCashback
 FROM customer_churn
 GROUP BY PreferredOrderCat
 ORDER BY AverageCashback DESC
@@ -5936,41 +5991,19 @@ LIMIT 3;
 
 
 SELECT
-PreferredPaymentMode,
-AVG(Tenure) AS AverageTenure,
-SUM(OrderCount) AS TotalOrderCount
+    PreferredPaymentMode,
+    AVG(Tenure) AS AverageTenure,
+    SUM(OrderCount) AS TotalOrderCount
 FROM customer_churn
 GROUP BY PreferredPaymentMode
 HAVING AVG(Tenure) = 10
 AND SUM(OrderCount) > 500;
---  No payment mode met both conditions of an average tenure of 10 and a total order count greater than 500.
+-- No payment mode met both conditions of an average tenure of 10 and a total order count greater than 500.
 
 
-SELECT
-CASE
-WHEN WarehouseToHome <= 5 THEN 'Very Close Distance'
-WHEN WarehouseToHome <= 10 THEN 'Close Distance'
-WHEN WarehouseToHome <= 15 THEN 'Moderate Distance'
-ELSE 'Far Distance'
-END AS DistanceCategory,
-ChurnStatus,
-COUNT(*) AS CustomerCount
-FROM customer_churn
-GROUP BY DistanceCategory, ChurnStatus;
--- Far Distance customers had the highest number of churned customers (498), 
--- followed by Close Distance (265) and Moderate Distance (184).
+# 12. JOIN ANALYSIS
 
-
-SELECT *
-FROM customer_churn
-WHERE MaritalStatus = 'Married'
-AND CityTier = 1
-AND OrderCount > (SELECT AVG(OrderCount) FROM customer_churn);
--- Married customers living in City Tier 1 who place more orders than the average customer are identified. 
--- This shows they are regular buyers.
-
-
-CREATE TABLE customer_returns 
+CREATE TABLE customer_returns
 (ReturnID INT PRIMARY KEY,
 CustomerID INT,
 ReturnDate DATE,
@@ -5989,43 +6022,42 @@ VALUES
 
 SELECT * FROM customer_returns;
 
-
 SELECT r.*, c.*
 FROM customer_returns r
 JOIN customer_churn c
 ON r.CustomerID = c.CustomerID
 WHERE c.ChurnStatus = 'Churned'
 AND c.ComplaintReceived = 'Yes';
--- Customers who returned products, raised complaints, and left the company were identified. 
+-- Customers who returned products, raised complaints, and left the company were identified.
 -- This shows a connection between product returns, complaints, and customer churn.
 
 
-SELECT * FROM customer_churn;
+# 13. SUBQUERY ANALYSIS
 
+SELECT
+    SUM(OrderCount) AS TotalOrderCount
+FROM customer_churn
+WHERE PreferredPaymentMode = 'Credit Card'
+AND SatisfactionScore = (
+    SELECT MAX(SatisfactionScore)
+    FROM customer_churn);
+-- The total order count was 1,122 among Credit Card users with the highest satisfaction score.
+
+
+SELECT *
+FROM customer_churn
+WHERE MaritalStatus = 'Married'
+AND CityTier = 1
+AND OrderCount > (
+    SELECT AVG(OrderCount)
+    FROM customer_churn);
+-- Married customers living in City Tier 1 who place more orders than the average customer are identified.
+-- This shows they are regular buyers.
+
+
+# FINAL DATA VERIFICATION
+
+SELECT * FROM customer_churn;
 
 DESCRIBE customer_churn;
 -- This query displays the column names, data types, and structure of the customer_churn table.
-
-
-SELECT ComplaintReceived, ChurnStatus,
-COUNT(*) AS TotalCustomers
-FROM customer_churn
-GROUP BY ComplaintReceived, ChurnStatus
-ORDER BY ComplaintReceived, ChurnStatus;
--- Customers who raised complaints had a higher churn rate (508 out of 1,604) compared to those who did not complain (440 out of 4,024). 
--- This shows that complaints are associated with a higher likelihood of customer churn.
-
-
-SELECT ComplaintReceived, COUNT(*) AS TotalCustomers, 
-SUM(CASE 
-WHEN ChurnStatus = 'Churned' THEN 1
-    ELSE 0 
-    END) AS ChurnedCustomers,
-ROUND(SUM(CASE
-WHEN ChurnStatus = 'Churned' THEN 1
-	 ELSE 0
-	 END) * 100.0 / COUNT(*), 2) AS ChurnRate
-FROM customer_churn
-GROUP BY ComplaintReceived;
--- Customers who raised complaints had a higher churn rate (31.67%) than those who did not (10.93%), 
--- showing that complaints are strongly associated with customer churn.
