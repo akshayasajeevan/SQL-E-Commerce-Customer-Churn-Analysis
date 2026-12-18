@@ -5672,8 +5672,7 @@ SELECT * FROM customer_churn;
 
 SELECT COUNT(*) AS TotalCustomers
 FROM customer_churn;
--- This query identifies the total number of customers in the dataset.
--- The dataset contains 5,628 customers.
+-- The dataset contains 5,630 customers before data cleaning.
 
 DESCRIBE customer_churn;
 
