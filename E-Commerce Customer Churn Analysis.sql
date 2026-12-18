@@ -5658,35 +5658,49 @@ VALUES(50001,1,4,'Mobile Phone',3,6,'Debit Card','Female',3,3,'Laptop & Accessor
     (55630,0,8,'Mobile Phone',1,15,'Credit Card','Male',3,2,'Laptop & Accessory',3,'Married',4,0,13,2,2,3,169);
     
 SELECT * FROM customer_churn;
+
 SELECT COUNT(*) AS TotalCustomers
 FROM customer_churn;
-    
+-- This query identifies the total number of customers in the dataset.
+-- The dataset contains 5,628 customers.
+
+
 SELECT
     ROUND(AVG(WarehouseToHome)) AS WarehouseToHome_Mean,
-    ROUND(AVG(HourSpendOnApp)) AS HourSpendOnApp_Mean,
+    ROUND(AVG(HourSpendOnApp)) AS HoursSpentOnApp_Mean,
     ROUND(AVG(OrderAmountHikeFromlastYear)) AS OrderAmountHike_Mean,
     ROUND(AVG(DaySinceLastOrder)) AS DaySinceLastOrder_Mean
 FROM customer_churn;
-    
+-- The average warehouse-to-home distance is 16, app usage is 3 hours, order amount increase is 16%, and days since the last order is 5.
+
+
 UPDATE customer_churn
 SET WarehouseToHome = 16
 WHERE WarehouseToHome IS NULL
 AND CustomerID >= 0;
-  
+--  Missing values in the WarehouseToHome column were replaced with 16.
+
+
 UPDATE customer_churn
 SET HourSpendOnApp = 3
 WHERE HourSpendOnApp IS NULL
 AND CustomerID >= 0;
+-- Missing values in HourSpendOnApp were replaced with 3.
+
 
 UPDATE customer_churn
 SET OrderAmountHikeFromlastYear = 16
 WHERE OrderAmountHikeFromlastYear IS NULL
 AND CustomerID >= 0;
+-- Missing values in OrderAmountHikeFromlastYear were replaced with 16.
+
 
 UPDATE customer_churn
 SET DaySinceLastOrder = 5
 WHERE DaySinceLastOrder IS NULL
 AND CustomerID >= 0;
+-- Missing values in DaySinceLastOrder were replaced with 5.
+
 
 SELECT Tenure, COUNT(*) AS Frequency
 FROM customer_churn
@@ -5694,55 +5708,79 @@ WHERE Tenure IS NOT NULL
 GROUP BY Tenure
 ORDER BY Frequency DESC
 LIMIT 1;
+-- The most frequent customer tenure is 1 month, with 954 customers.
+
 
 UPDATE customer_churn
 SET Tenure = 1
 WHERE Tenure IS NULL
 AND CustomerID >= 0;
+-- Missing values in Tenure were replaced with 1.
+
 
 UPDATE customer_churn
 SET CouponUsed = 1
 WHERE CouponUsed IS NULL
 AND CustomerID >= 0;
+-- Missing values in CouponUsed were replaced with 1.
+
 
 UPDATE customer_churn
 SET OrderCount = 2
 WHERE OrderCount IS NULL
 AND CustomerID >= 0;
 SELECT * FROM customer_churn;
+-- Missing values in OrderCount were replaced with 2.
+
 
 DELETE FROM customer_churn
 WHERE WarehouseToHome > 100
 AND CustomerID >= 0;
+--  Customer records with a warehouse-to-home distance greater than 100 were removed.
+
 
 UPDATE customer_churn
 SET PreferredLoginDevice = 'Mobile Phone'
 WHERE PreferredLoginDevice = 'Phone'
 AND CustomerID >= 0;
+-- 'Phone' was standardised to 'Mobile Phone' in PreferredLoginDevice.
+
 
 UPDATE customer_churn
 SET PreferedOrderCat = 'Mobile Phone'
 WHERE PreferedOrderCat = 'Mobile'
 AND CustomerID >= 0;
+-- 'Mobile' was standardised to 'Mobile Phone' in PreferedOrderCat.
+
 
 UPDATE customer_churn
 SET PreferredPaymentMode = 'Cash on Delivery'
 WHERE PreferredPaymentMode = 'COD'
 AND CustomerID >= 0;
+-- 'COD' was standardised to 'Cash on Delivery' in PreferredPaymentMode.
+
 
 UPDATE customer_churn
 SET PreferredPaymentMode = 'Credit Card'
 WHERE PreferredPaymentMode = 'CC'
 AND CustomerID >= 0;
+-- 'CC' was standardised to 'Credit Card' in PreferredPaymentMode.
+
 
 ALTER TABLE customer_churn
 RENAME COLUMN PreferedOrderCat TO PreferredOrderCat;
+-- The column PreferedOrderCat was renamed to PreferredOrderCat.
+
 
 ALTER TABLE customer_churn
 RENAME COLUMN HourSpendOnApp TO HoursSpentOnApp;
+-- The column HourSpendOnApp was renamed to HoursSpentOnApp.
+
 
 ALTER TABLE customer_churn
 ADD ComplaintReceived VARCHAR(3);
+-- A new column ComplaintReceived was added to store complaint status as 'Yes' or 'No'.
+
 
 UPDATE customer_churn
 SET ComplaintReceived =
@@ -5750,9 +5788,13 @@ CASE WHEN Complain = 1 THEN 'Yes'
 ELSE 'No'
 END
 WHERE CustomerID >= 0;
+-- The ComplaintReceived column was populated based on the Complain column.
+
 
 ALTER TABLE customer_churn
 ADD ChurnStatus VARCHAR(10);
+-- A new column ChurnStatus was added to store customer status as 'Churned' or 'Active'.
+
 
 UPDATE customer_churn
 SET ChurnStatus =
@@ -5760,31 +5802,46 @@ CASE WHEN Churn = 1 THEN 'Churned'
 ELSE 'Active'
 END
 WHERE CustomerID >= 0;
+-- The ChurnStatus column was populated based on the Churn column.
+
 
 SELECT CustomerID, ComplaintReceived, ChurnStatus
 FROM customer_churn
 LIMIT 20;
+-- The first 20 customer records show their complaint status and churn status, 
+-- with both 'Yes' and 'No' complaint responses among churned customers.
+
 
 ALTER TABLE customer_churn
 DROP COLUMN Churn,
 DROP COLUMN Complain;
+-- The original Churn and Complain columns were removed 
+-- after creating the descriptive ChurnStatus and ComplaintReceived columns.
+
 
 SELECT ChurnStatus, COUNT(*) AS CustomerCount
 FROM customer_churn
 GROUP BY ChurnStatus;
+-- Out of 5,628 customers, 948 were churned and 4,680 remained active.
+
 
 SELECT
 AVG(Tenure) AS AverageTenure,
     SUM(CashbackAmount) AS TotalCashback
 FROM customer_churn
 WHERE ChurnStatus = 'Churned';
+-- Churned customers had an average tenure of 3.18 months and a total cashback amount of 152,030.
+
 
 SELECT
-    ROUND(SUM(CASE WHEN ComplaintReceived = 'Yes' THEN 1 ELSE 0 END)
-        * 100.0 / COUNT(*),2) 
+    ROUND(SUM(CASE 
+    WHEN ComplaintReceived = 'Yes' THEN 1 ELSE 0 END)
+    * 100.0 / COUNT(*),2) 
 AS PercentageComplained
 FROM customer_churn
 WHERE ChurnStatus = 'Churned';
+-- Approximately 53.59% of churned customers had raised complaints.
+
 
 SELECT CityTier,
     COUNT(*) AS ChurnedCustomers
@@ -5794,6 +5851,8 @@ AND PreferredOrderCat = 'Laptop & Accessory'
 GROUP BY CityTier
 ORDER BY ChurnedCustomers DESC
 LIMIT 1;
+-- City Tier 3 had the highest number of churned customers (150) in the Laptop & Accessory category.
+
 
 SELECT PreferredPaymentMode,
     COUNT(*) AS CustomerCount
@@ -5802,16 +5861,22 @@ WHERE ChurnStatus = 'Active'
 GROUP BY PreferredPaymentMode
 ORDER BY CustomerCount DESC
 LIMIT 1;
+-- Debit Card was the most preferred payment mode among active customers, with 1,956 customers.
+
 
 SELECT
     SUM(OrderAmountHikeFromlastYear) AS TotalOrderAmountHike
 FROM customer_churn
 WHERE MaritalStatus = 'Single'
 AND PreferredOrderCat = 'Mobile Phone';
+-- The total order amount hike was 12,177 among single customers in the Mobile Phone category.
+
 
 SELECT AVG(NumberOfDeviceRegistered) AS AverageDevicesRegistered
 FROM customer_churn
 WHERE PreferredPaymentMode = 'UPI';
+-- UPI users had an average of 3.72 registered devices.
+
 
 SELECT CityTier,
     COUNT(*) AS CustomerCount
@@ -5819,6 +5884,8 @@ FROM customer_churn
 GROUP BY CityTier
 ORDER BY CustomerCount DESC
 LIMIT 1;
+-- City Tier 1 had the highest number of customers, with 3,666.
+
 
 SELECT Gender,
     SUM(CouponUsed) AS TotalCouponsUsed
@@ -5826,12 +5893,17 @@ FROM customer_churn
 GROUP BY Gender
 ORDER BY TotalCouponsUsed DESC
 LIMIT 1;
+--  Male customers had the highest total coupon usage, with 5,629 coupons.
+
 
 SELECT PreferredOrderCat,
     COUNT(*) AS CustomerCount,
     MAX(HoursSpentOnApp) AS MaximumHoursSpent
 FROM customer_churn
 GROUP BY PreferredOrderCat;
+-- Mobile Phone had the highest number of customers (2,078), 
+-- while Laptop & Accessory had the same maximum app usage of 5 hours.
+
 
 SELECT
     SUM(OrderCount) AS TotalOrderCount
@@ -5839,14 +5911,20 @@ FROM customer_churn
 WHERE PreferredPaymentMode = 'Credit Card'
 AND SatisfactionScore = (SELECT MAX(SatisfactionScore)
 FROM customer_churn);
+-- The total order count was 1,122 among Credit Card users with the highest satisfaction score.
+
 
 SELECT AVG(SatisfactionScore) AS AverageSatisfactionScore
 FROM customer_churn
 WHERE ComplaintReceived = 'Yes';
+-- Customers who raised complaints had an average satisfaction score of 3.00.
+
 
 SELECT DISTINCT PreferredOrderCat
 FROM customer_churn
 WHERE CouponUsed > 5;
+-- All five product categories had customers who used more than five coupons.
+
 
 SELECT PreferredOrderCat,
 AVG(CashbackAmount) AS AverageCashback
@@ -5854,6 +5932,8 @@ FROM customer_churn
 GROUP BY PreferredOrderCat
 ORDER BY AverageCashback DESC
 LIMIT 3;
+-- Others had the highest average cashback (304.45), followed by Grocery (266.24) and Fashion (210.40).
+
 
 SELECT
 PreferredPaymentMode,
@@ -5863,6 +5943,8 @@ FROM customer_churn
 GROUP BY PreferredPaymentMode
 HAVING AVG(Tenure) = 10
 AND SUM(OrderCount) > 500;
+--  No payment mode met both conditions of an average tenure of 10 and a total order count greater than 500.
+
 
 SELECT
 CASE
@@ -5875,12 +5957,18 @@ ChurnStatus,
 COUNT(*) AS CustomerCount
 FROM customer_churn
 GROUP BY DistanceCategory, ChurnStatus;
+-- Far Distance customers had the highest number of churned customers (498), 
+-- followed by Close Distance (265) and Moderate Distance (184).
+
 
 SELECT *
 FROM customer_churn
 WHERE MaritalStatus = 'Married'
 AND CityTier = 1
 AND OrderCount > (SELECT AVG(OrderCount) FROM customer_churn);
+-- Married customers living in City Tier 1 who place more orders than the average customer are identified. 
+-- This shows they are regular buyers.
+
 
 CREATE TABLE customer_returns 
 (ReturnID INT PRIMARY KEY,
@@ -5901,22 +5989,32 @@ VALUES
 
 SELECT * FROM customer_returns;
 
+
 SELECT r.*, c.*
 FROM customer_returns r
 JOIN customer_churn c
 ON r.CustomerID = c.CustomerID
 WHERE c.ChurnStatus = 'Churned'
 AND c.ComplaintReceived = 'Yes';
+-- Customers who returned products, raised complaints, and left the company were identified. 
+-- This shows a connection between product returns, complaints, and customer churn.
+
 
 SELECT * FROM customer_churn;
 
+
 DESCRIBE customer_churn;
+-- This query displays the column names, data types, and structure of the customer_churn table.
+
 
 SELECT ComplaintReceived, ChurnStatus,
 COUNT(*) AS TotalCustomers
 FROM customer_churn
 GROUP BY ComplaintReceived, ChurnStatus
 ORDER BY ComplaintReceived, ChurnStatus;
+-- Customers who raised complaints had a higher churn rate (508 out of 1,604) compared to those who did not complain (440 out of 4,024). 
+-- This shows that complaints are associated with a higher likelihood of customer churn.
+
 
 SELECT ComplaintReceived, COUNT(*) AS TotalCustomers, 
 SUM(CASE 
@@ -5929,3 +6027,5 @@ WHEN ChurnStatus = 'Churned' THEN 1
 	 END) * 100.0 / COUNT(*), 2) AS ChurnRate
 FROM customer_churn
 GROUP BY ComplaintReceived;
+-- Customers who raised complaints had a higher churn rate (31.67%) than those who did not (10.93%), 
+-- showing that complaints are strongly associated with customer churn.
