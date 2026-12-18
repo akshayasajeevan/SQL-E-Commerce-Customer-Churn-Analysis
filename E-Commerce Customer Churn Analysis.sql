@@ -5944,11 +5944,11 @@ LIMIT 1;
 -- Debit Card was the most preferred payment mode among active customers, with 1,956 customers.
 
 SELECT
-    SUM(OrderAmountHikeFromlastYear) AS TotalOrderAmountHike
+    AVG(OrderAmountHikeFromlastYear) AS AverageOrderAmountHike
 FROM customer_churn
 WHERE MaritalStatus = 'Single'
 AND PreferredOrderCat = 'Mobile Phone';
--- The total order amount hike was 12,177 among single customers in the Mobile Phone category.
+-- The average order amount increase from last year was calculated among single customers in the Mobile Phone category.
 
 SELECT DISTINCT PreferredOrderCat
 FROM customer_churn
